@@ -746,7 +746,7 @@ The function receives these arguments:
   - `percent` is a number between 0 and 1 representing the progress percentage.
   - `transferredBytes` is the number of bytes transferred so far.
   - `totalBytes` is the total number of bytes to be transferred. This is an estimate and may be 0 if the total size cannot be determined.
-- `chunk` is an instance of `Uint8Array` containing the data that was received. Note: It's empty for the first call.
+- `chunk` is an instance of `Uint8Array` containing the data that was received. Note: Progress is reported one chunk behind, so `chunk` is the previously received chunk and is never empty. The final update (with the last chunk) is emitted when the stream is complete.
 
 ```js
 import ky from 'ky';
@@ -754,7 +754,7 @@ import ky from 'ky';
 const response = await ky('https://example.com', {
 	onDownloadProgress: (progress, chunk) => {
 		// Example output:
-		// `0% - 0 of 1271 bytes`
+		// `50% - 635 of 1271 bytes`
 		// `100% - 1271 of 1271 bytes`
 		console.log(`${progress.percent * 100}% - ${progress.transferredBytes} of ${progress.totalBytes} bytes`);
 	}
@@ -775,7 +775,7 @@ The function receives these arguments:
   - `percent` is a number between 0 and 1 representing the progress percentage.
   - `transferredBytes` is the number of bytes transferred so far.
   - `totalBytes` is the total number of bytes to be transferred. This is an estimate and may be 0 if the total size cannot be determined.
-- `chunk` is an instance of `Uint8Array` containing the data that was sent. Note: It's empty for the last call.
+- `chunk` is an instance of `Uint8Array` containing the data that was sent. Note: Progress is reported one chunk behind, so `chunk` is the previously sent chunk and is never empty. The final update (with the last chunk) is emitted when the upload is complete.
 
 ```js
 import ky from 'ky';
@@ -784,7 +784,7 @@ const response = await ky.post('https://example.com/upload', {
 	body: largeFile,
 	onUploadProgress: (progress, chunk) => {
 		// Example output:
-		// `0% - 0 of 1271 bytes`
+		// `50% - 635 of 1271 bytes`
 		// `100% - 1271 of 1271 bytes`
 		console.log(`${progress.percent * 100}% - ${progress.transferredBytes} of ${progress.totalBytes} bytes`);
 	}
