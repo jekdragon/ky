@@ -1559,7 +1559,7 @@ const response = await ky('https://example.com', {
 
 ### Streaming request bodies
 
-To send a [`ReadableStream`](https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream) as the request body, you must pass `duplex: 'half'` per the [Fetch spec](https://fetch.spec.whatwg.org/#dom-requestinit-duplex). Ky can't set this automatically as it changes request semantics for all requests, not just streaming ones.
+To send a [`ReadableStream`](https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream) as the request body, the [Fetch spec](https://fetch.spec.whatwg.org/#dom-requestinit-duplex) requires the `duplex: 'half'` option. Ky sets this automatically in runtimes that support request streams, so you don't need to pass it manually.
 
 ```js
 import ky from 'ky';
@@ -1573,7 +1573,6 @@ const stream = new ReadableStream({
 
 const response = await ky.post('https://example.com/upload', {
 	body: stream,
-	duplex: 'half',
 });
 ```
 
