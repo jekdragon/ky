@@ -746,7 +746,7 @@ The function receives these arguments:
   - `percent` is a number between 0 and 1 representing the progress percentage.
   - `transferredBytes` is the number of bytes transferred so far.
   - `totalBytes` is the total number of bytes to be transferred. This is an estimate and may be 0 if the total size cannot be determined.
-- `chunk` is an instance of `Uint8Array` containing the data that was received. Note: It's empty for the first call.
+- `chunk` is an instance of `Uint8Array` containing the data that was received. Note: Progress is reported one chunk behind, so `chunk` is the previously received chunk and is never empty. The final update (with the last chunk) is emitted when the stream is complete.
 
 ```js
 import ky from 'ky';
@@ -754,7 +754,7 @@ import ky from 'ky';
 const response = await ky('https://example.com', {
 	onDownloadProgress: (progress, chunk) => {
 		// Example output:
-		// `0% - 0 of 1271 bytes`
+		// `50% - 635 of 1271 bytes`
 		// `100% - 1271 of 1271 bytes`
 		console.log(`${progress.percent * 100}% - ${progress.transferredBytes} of ${progress.totalBytes} bytes`);
 	}
@@ -775,7 +775,7 @@ The function receives these arguments:
   - `percent` is a number between 0 and 1 representing the progress percentage.
   - `transferredBytes` is the number of bytes transferred so far.
   - `totalBytes` is the total number of bytes to be transferred. This is an estimate and may be 0 if the total size cannot be determined.
-- `chunk` is an instance of `Uint8Array` containing the data that was sent. Note: It's empty for the last call.
+- `chunk` is an instance of `Uint8Array` containing the data that was sent. Note: Progress is reported one chunk behind, so `chunk` is the previously sent chunk and is never empty. The final update (with the last chunk) is emitted when the upload is complete.
 
 ```js
 import ky from 'ky';
@@ -784,7 +784,7 @@ const response = await ky.post('https://example.com/upload', {
 	body: largeFile,
 	onUploadProgress: (progress, chunk) => {
 		// Example output:
-		// `0% - 0 of 1271 bytes`
+		// `50% - 635 of 1271 bytes`
 		// `100% - 1271 of 1271 bytes`
 		console.log(`${progress.percent * 100}% - ${progress.transferredBytes} of ${progress.totalBytes} bytes`);
 	}
@@ -1559,7 +1559,7 @@ const response = await ky('https://example.com', {
 
 ### Streaming request bodies
 
-To send a [`ReadableStream`](https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream) as the request body, you must pass `duplex: 'half'` per the [Fetch spec](https://fetch.spec.whatwg.org/#dom-requestinit-duplex). Ky can't set this automatically as it changes request semantics for all requests, not just streaming ones.
+To send a [`ReadableStream`](https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream) as the request body, the [Fetch spec](https://fetch.spec.whatwg.org/#dom-requestinit-duplex) requires the `duplex: 'half'` option. Ky sets this automatically in runtimes that support request streams, so you don't need to pass it yourself. Passing it explicitly is also harmless.
 
 ```js
 import ky from 'ky';
@@ -1573,7 +1573,6 @@ const stream = new ReadableStream({
 
 const response = await ky.post('https://example.com/upload', {
 	body: stream,
-	duplex: 'half',
 });
 ```
 
@@ -1612,7 +1611,7 @@ for await (const commit of paginate(url, {fetchFunction: ky})) {
 
 ### Extending types
 
-Ky's TypeScript types are intentionally defined as type aliases rather than interfaces to prevent global module augmentation, which can lead to type conflicts and unexpected behavior across your codebase. If you need to add custom properties to Ky's types like `KyResponse` or `HTTPError`, create local wrapper types instead:
+Ky's TypeScript types are mostly defined as type aliases rather than interfaces to prevent global module augmentation, which can lead to type conflicts and unexpected behavior across your codebase. (A few option types, such as `Options` and `NormalizedOptions`, are exceptions and are kept as interfaces for extensibility.) If you need to add custom properties to Ky's types like `KyResponse` or `HTTPError`, create local wrapper types instead:
 
 ```ts
 import ky, {HTTPError, isHTTPError} from 'ky';
